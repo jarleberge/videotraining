@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Videotrening</title>
+<meta name="claude:search" content="Videotrening er søsterappen til Lydtrening: man øver på å tåle lyden i egne videoer, trinn for trinn, mens musikk fra Spotify kan spille i bakgrunnen.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Videotrening">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1517);--ink:light-dark(#122022,#e6eeec);--mut:light-dark(#5b6c6b,#9db0ad);--line:light-dark(#dfe8e6,#223438);--soft:light-dark(#eef4f2,#152428);--band:light-dark(#0f4c5c,#0e3440);--on:light-dark(#0f4c5c,#3a9cb0);--acc:#ff6b4a;--accd:#d9482a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,-apple-system,sans-serif;overflow-x:clip;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+.wrap{max-width:720px;margin:0 auto;padding:0 18px}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,input:focus-visible,.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+h1,h2,h3{margin:0;line-height:1.1}
+.mut{color:var(--mut)}.sm{font-size:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.band{background:var(--band);color:#fff;padding:18px 0 22px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:20px;font-weight:700}
+.pill{font-size:14px;padding:4px 12px;border-radius:99px;background:rgba(255,255,255,.15);white-space:nowrap}
+.pill.on{background:var(--acc)}
+.player{display:flex;align-items:center;gap:22px;margin:22px 0 20px}
+.orb{position:relative;flex:none;width:140px;height:140px;border-radius:50%;border:0;background:rgba(255,255,255,.1);display:grid;place-items:center;transition:background .2s}
+.orb .ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.orb .trk{fill:none;stroke:rgba(255,255,255,.18);stroke-width:6}
+.orb #ring{fill:none;stroke:#fff;stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+.orb .ico{width:48px;height:48px;fill:#fff}
+.orb.on{background:var(--acc)}
+.lbl{margin:0;font-size:14px;opacity:.75}
+.now h2{font-size:clamp(26px,6.5vw,40px);font-weight:700;overflow-wrap:anywhere;margin-top:4px}
+.now p{margin:8px 0 0;opacity:.85}
+.ctl{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr);gap:10px}
+.box{background:rgba(255,255,255,.1);border-radius:16px;padding:10px 10px 12px;text-align:center}
+.box.main{background:rgba(255,255,255,.18)}
+.pv{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:4px}
+.pv b{font-size:20px;white-space:nowrap}.main .pv b{font-size:30px}
+.mini{width:40px;height:40px;flex:none;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:22px;line-height:1}
+.eq{font-size:14px;opacity:.8;margin:12px 0 0}
+.stage{margin-top:16px;border-radius:16px;overflow:hidden;background:#000;line-height:0}
+.stage video{display:block;width:100%;height:min(56vw,300px,38vh);object-fit:contain}
+.stage+.player{margin-top:16px}
+@media(max-width:420px){.orb{width:118px;height:118px}.player{gap:16px}.ctl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.box.main{grid-column:1/-1}.box.main .pv{justify-content:center;gap:28px}}
+</style>
+<header class="band">
+  <div class="wrap">
+    <div class="top"><h1>Videotrening</h1><span id="pill" class="pill">Klar</span></div>
+    <div class="stage" id="stage" hidden><video id="vid" muted playsinline webkit-playsinline preload="auto" disableremoteplayback aria-label="Valgt video"></video></div>
+    <div class="player">
+      <button id="orb" class="orb" aria-label="Start økt">
+        <svg class="ring" viewBox="0 0 148 148" aria-hidden="true"><circle class="trk" cx="74" cy="74" r="68"/><circle id="ring" cx="74" cy="74" r="68" stroke-dasharray="427.26" stroke-dashoffset="427.26"/></svg>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path id="icoP" d="M8 5.5v13l10.5-6.5z"/></svg>
+      </button>
+      <div class="now">
+        <p class="lbl">Valgt video</p>
+        <h2 id="nowName">Ingen video valgt</h2>
+        <p id="nowMeta">Trykk på sirkelen for å starte økta</p>
+      </div>
+    </div>
+    <div class="ctl">
+      <div class="box main"><p class="lbl">Nivå</p><div class="pv"><button class="mini" id="lDn" aria-label="Lavere nivå">−</button><b id="lvN">1</b><button class="mini" id="lUp" aria-label="Høyere nivå">+</button></div></div>
+      <div class="box"><p class="lbl">Varighet</p><div class="pv"><button class="mini" data-p="t" data-d="-1" aria-label="Kortere">−</button><b id="pT">0,5 s</b><button class="mini" data-p="t" data-d="1" aria-label="Lenger">+</button></div></div>
+      <div class="box"><p class="lbl">Volum</p><div class="pv"><button class="mini" data-p="v" data-d="-1" aria-label="Lavere volum">−</button><b id="pV">10</b><button class="mini" data-p="v" data-d="1" aria-label="Høyere volum">+</button></div></div>
+    </div>
+    <p class="eq" id="eq">Nivå 1 = 0,5 sekunder på volum 10.</p>
+  </div>
+</header>
+
+<style>
+section{padding:26px 0 4px}
+h3{font-size:22px;font-weight:700;margin-bottom:6px}
+.lead{margin:0 0 14px;color:var(--mut);font-size:15px}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0 0}
+.rules div{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px}
+.rules b{display:block;font-size:16px}
+</style>
+<main class="wrap">
+<section aria-labelledby="hLad">
+  <h3 id="hLad">Slik går det framover</h3>
+  <p class="lead">Først ser og hører du lenger og lenger på samme volum, fra et halvt sekund til 30 sekunder. Når du klarer 30 sekunder, går volumet opp ett trinn og tiden starter på et halvt sekund igjen.</p>
+  <div class="rules">
+    <div><b>0–4</b>Fullført og greit: ett nivå opp</div>
+    <div><b>5–6</b>Krevende: samme nivå igjen</div>
+    <div><b>7–10</b>For mye: ett nivå ned</div>
+  </div>
+  <p class="sm mut" style="margin:8px 0 0">Etter hver økt gir du en score for ubehag, og nivået for neste gang settes ut fra den.</p>
+  <p class="sm mut" style="margin:8px 0 0">Lyden i alle videoer måles og jevnes ut til samme opplevde lydstyrke, så volum 50 er omtrent like sterkt for hver video, uansett hvor høyt den ble tatt opp.</p>
+</section>
+
+<style>
+.row{padding:12px 0;border-bottom:1px solid var(--line)}
+.rh{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+.rh b{font-weight:600;display:block}.rh small{color:var(--mut);font-size:14px}
+.sub{margin-top:8px;display:grid;gap:10px}
+</style>
+
+<style>
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
+.pick{flex:1;text-align:left;background:none;border:0;padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center}
+.nm{font-weight:600;font-size:18px;overflow-wrap:anywhere}
+li.on .nm{color:var(--on)}li.on .nm::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:2px}
+.mt{color:var(--mut);font-size:15px;text-align:right;white-space:nowrap}
+.last{color:var(--mut);font-size:14px}
+.hist{display:flex;align-items:flex-end;gap:3px;height:22px;justify-content:flex-end}
+.hist i{width:6px;border-radius:2px;background:var(--on)}
+.more{width:48px;flex:none;background:none;border:0;color:var(--mut);display:grid;place-items:center}
+.more svg{width:22px;height:22px;fill:currentColor}
+.note{font-size:14px;color:var(--mut);margin:12px 0 0}
+.warn{background:var(--soft);border-radius:12px;padding:10px 14px;font-size:14px;margin:8px 0}
+.empty{padding:20px 0;color:var(--mut)}
+</style>
+<section aria-labelledby="hList">
+  <h3 id="hList">Mine videoer</h3>
+  <p class="lead">Hver video har sitt eget nivå. En økt bruker starten av videoen, høyst 30 sekunder. Er den kortere, spilles den om igjen.</p>
+  <p id="store" class="warn" hidden>Lagring er ikke tilgjengelig her, så videoene forsvinner når du lukker siden.</p>
+  <p id="oldIos" class="warn" hidden>Denne iOS-versjonen kan ikke blande lyden med andre apper, så Spotify kan stoppe. Oppdater iOS.</p>
+  <ul id="list" class="list"></ul>
+  <p class="note">Musikk: start den i Spotify først, og gå så hit. På iPhone må lydløs modus være av.</p>
+</section>
+
+<section aria-labelledby="hCal">
+  <h3 id="hCal">Lydstyrke</h3>
+  <p class="note" style="margin-top:0">Ha telefonvolumet på halvveis og bruk de samme hodetelefonene hver gang. Da blir hvert nivå likt. Er det sterkeste nivået for kraftig eller for svakt, kan du justere det her.</p>
+  <div class="acts"><button id="calBtn" class="btn s">Juster lydstyrken</button></div>
+</section>
+
+<section aria-labelledby="hStore">
+  <h3 id="hStore">Lagring</h3>
+  <p class="note" style="margin-top:0">Alle videoer, nivåer og all logg lagres lokalt på denne enheten. Ingenting sendes til en server.</p>
+  <p id="stInfo" class="note"></p>
+  <div class="acts"><button id="exp" class="btn s">Ta sikkerhetskopi</button><label class="btn s">Gjenopprett<input id="imp" type="file"></label></div>
+  <p class="note">Sikkerhetskopien er én fil med videoer, nivåer og loggen. Lagre den i Filer eller iCloud Drive.</p>
+</section>
+</main>
+
+<style>
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 18px calc(12px + env(safe-area-inset-bottom));z-index:5}
+.bar .in2{max-width:684px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.btn{position:relative;min-height:52px;border-radius:14px;border:0;font-weight:600;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;cursor:pointer;text-align:center}
+.btn svg{width:20px;height:20px;fill:currentColor;flex:none}
+.btn.p{background:var(--acc);color:#fff}.btn.s{background:var(--soft);color:var(--ink)}.btn.rec{background:var(--accd);color:#fff}
+.btn input{position:absolute;width:1px;height:1px;opacity:0}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.card{background:var(--bg);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
+.card p{margin:8px 0}.card ol{padding-left:22px;margin:10px 0}.card li{margin:6px 0}
+.chips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:14px 0 6px}
+.chips button{height:48px;border-radius:12px;border:1px solid var(--line);background:var(--soft);font-weight:600;font-size:17px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.acts .btn{flex:1 1 140px}
+.inp{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);margin-top:10px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;z-index:8;max-width:calc(100% - 36px);text-align:center}
+</style>
+<div class="bar"><div class="in2">
+  <label class="btn p"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>Legg til video<input id="file" type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.mkv,.avi,.wmv,.3gp,.mpg,.mpeg,.ts,.flv" multiple></label>
+</div></div>
+<div id="toast" class="toast" role="status" hidden></div>
+<div id="sheet" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="shT"><h3 id="shT"></h3><div id="shB"></div></div></div>
+
+<script>
+{
+/* La lyden blandes med andre apper (Spotify). Må settes før noe lyd eller video lages. */
+try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+
+/* ---------- nivåmodell: nivå = varighet × volum ---------- */
+const VOLS=[10,20,30,40,50,60,70,80,90,100],TIMES=[0.5,1,1.5,2,3,4,5,7,10,15,20,30],NT=TIMES.length,MAXL=VOLS.length*NT;
+const vi=l=>Math.floor((l-1)/NT),ti=l=>(l-1)%NT,lvOf=(v,t)=>v*NT+t+1;
+const num=x=>String(Math.round(x*10)/10).replace('.',',');
+const tL=s=>s<60?num(s)+' s':(s/60)+' min';
+const tLong=s=>s===1?'1 sekund':s<60?num(s)+' sekunder':s===60?'1 minutt':(s/60)+' minutter';
+const fmtS=s=>s<10?num(Math.max(0,s))+' s':fmt(s);
+
+const GAP=0.5,CLIP=TIMES[NT-1];
+const DEF={trim:-24,cur:'',lv:{}};
+const S={...DEF};
+try{Object.assign(S,JSON.parse(localStorage.getItem('videotrening.v1')||'{}'))}catch(e){}
+if(!S.lv||typeof S.lv!=='object')S.lv={};
+const save=()=>{try{localStorage.setItem('videotrening.v1',JSON.stringify(S))}catch(e){}};
+let videos=[],logs=[],memOnly=false;
+const C=427.26,V=$('#vid');
+V.muted=true;V.defaultMuted=true; /* elementet er alltid dempet; lyden går via Web Audio */
+
+/* ---------- lagring ---------- */
+let dbp=null;
+const idb=()=>dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open('videotrening',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('videos',{keyPath:'id'});d.createObjectStore('logs',{keyPath:'id',autoIncrement:true})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+const tx=async(st,mode,fn)=>{const d=await idb();return new Promise((res,rej)=>{const t=d.transaction(st,mode);const r=fn(t.objectStore(st));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})};
+const put=rec=>memOnly?Promise.resolve():tx('videos','readwrite',s=>s.put(rec));
+
+/* ---------- lyd og video ---------- */
+let ctx=null,lim,trigG,src=null,playing=false,starting=0,loopTimer=null,tick=null,endTimer=null,sess=null;
+const gain=v=>v<=0?0:Math.pow(10,((v-100)*0.6+(+S.trim||0))/20);
+let lastDev=0;
+function devCheck(go){
+  if(!cur())return toast('Legg til en video først');
+  if(!S.cal)return calSheet(go);
+  if(Date.now()-lastDev<15*60*1000)return go();
+  sheet('Volumet på halvveis?',`<p>Sett telefonvolumet til halvveis, og bruk de samme hodetelefonene som sist. Da er lydstyrken lik hver gang.</p><div class="acts"><button class="btn p" data-ok>Start</button><button class="btn s" data-x>Avbryt</button></div>`,e=>{
+    if(!e.target.closest('[data-ok]'))return;lastDev=Date.now();closeSheet();go();
+  });
+}
+function calSheet(then){
+  const it=cur();if(!it)return toast('Legg til en video først');
+  sheet('Still inn lydstyrken',`<ol><li>Start musikken i Spotify hvis du pleier å ha den på.</li><li>Sett telefonvolumet til halvveis.</li><li>Trykk «Spill av». Du hører «${esc(it.name)}» på det sterkeste volumet appen trener mot.</li><li>Det skal være kraftig, men ikke vondt. Juster til det passer.</li></ol>
+<div class="acts"><button class="btn p" data-a="play">Spill av</button></div>
+<div class="acts"><button class="btn s" data-a="dn">For sterkt</button><button class="btn s" data-a="up">For svakt</button></div>
+<p class="sm mut" id="calMsg">Du kan trykke så mange ganger du vil.</p>
+<div class="acts"><button class="btn s" data-a="ok">Passer, ferdig</button></div>`,e=>{
+    const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a,m=$('#calMsg');
+    if(k==='play'){stop(false);start(true);m.textContent='Spiller av …'}
+    else if(k==='dn'||k==='up'){
+      const n=Math.max(-45,Math.min(0,S.trim+(k==='up'?3:-3)));
+      m.textContent=n===S.trim?(k==='up'?'Dette er det sterkeste appen kan spille. Skru telefonen litt opp om du vil ha det sterkere.':'Dette er det svakeste appen kan spille.'):(k==='up'?'Litt sterkere. Hør igjen.':'Litt svakere. Hør igjen.');
+      S.trim=n;save();stop(false);start(true);
+    }
+    else if(k==='ok'){stop(false);S.cal=true;lastDev=Date.now();save();closeSheet();toast('Lydstyrken er stilt inn');if(then)then()}
+  });
+}
+function ac(){
+  if(!ctx){const A=window.AudioContext||window.webkitAudioContext;ctx=new A();
+    lim=ctx.createDynamicsCompressor();lim.threshold.value=-3;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.1;lim.connect(ctx.destination);
+    trigG=ctx.createGain();trigG.gain.value=0;trigG.connect(lim)}
+  if(ctx.state!=='running')ctx.resume().catch(()=>{});
+  return ctx;
+}
+function decode(blob){return blob.arrayBuffer().then(ab=>new Promise((res,rej)=>{const p=ac().decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)}))}
+/* ---------- lik lydstyrke: måling etter ITU-R BS.1770 (K-veiing, porting) ---------- */
+const TARGET=-26,dbLin=d=>Math.pow(10,(d||0)/20);
+async function loudness(buf){
+  const sr=buf.sampleRate,O=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  const oc=new O(buf.numberOfChannels,buf.length,sr),s=oc.createBufferSource();s.buffer=buf;
+  const hs=oc.createBiquadFilter();hs.type='highshelf';hs.frequency.value=1500;hs.gain.value=4;
+  const hp=oc.createBiquadFilter();hp.type='highpass';hp.frequency.value=38;hp.Q.value=.5;
+  s.connect(hs);hs.connect(hp);hp.connect(oc.destination);s.start(0);
+  const k=await new Promise((res,rej)=>{oc.oncomplete=e=>res(e.renderedBuffer);const p=oc.startRendering();if(p&&p.then)p.then(res,rej)});
+  const chs=[...Array(k.numberOfChannels)].map((_,i)=>k.getChannelData(i)),n=k.length,hop=Math.max(1,Math.floor(sr*.1));
+  const seg=[];for(let a=0;a<n;a+=hop){const b=Math.min(n,a+hop);let t=0;for(const d of chs)for(let i=a;i<b;i++)t+=d[i]*d[i];seg.push([t,b-a])}
+  const blocks=[];if(seg.length<4){let t=0,c=0;for(const [x,y] of seg){t+=x;c+=y}blocks.push(t/Math.max(1,c))}
+  else for(let i=0;i+4<=seg.length;i++){let t=0,c=0;for(let j=i;j<i+4;j++){t+=seg[j][0];c+=seg[j][1]}blocks.push(t/c)}
+  const L=z=>-0.691+10*Math.log10(z||1e-12),avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  let g=blocks.filter(z=>L(z)>-70);if(!g.length)return null;
+  const rel=L(avg(g))-10;g=g.filter(z=>L(z)>rel);
+  let peak=0;for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++){const v=d[i]<0?-d[i]:d[i];if(v>peak)peak=v}}
+  return{lufs:L(avg(g)),peak};
+}
+function normDb(m){
+  if(!m)return 0;
+  let d=TARGET-m.lufs;
+  if(m.peak>0)d=Math.min(d,-1-20*Math.log10(m.peak));
+  return Math.max(-30,Math.min(30,d));
+}
+
+/* Bare starten av videoen (høyst 30 s) brukes, så bare den lagres og måles. Lagres som WAV. */
+function clip(b,vdur){
+  const sr=b.sampleRate,dur=Math.min(CLIP,vdur>0&&isFinite(vdur)?vdur:b.duration),n=Math.max(1,Math.floor(sr*dur)),ch=Math.min(2,b.numberOfChannels);
+  const c=ac().createBuffer(ch,n,sr);
+  for(let i=0;i<ch;i++)c.getChannelData(i).set(b.getChannelData(i).subarray(0,n));
+  return c;
+}
+function wav(b){
+  const ch=b.numberOfChannels,n=b.length,sr=b.sampleRate,v=new DataView(new ArrayBuffer(44+n*ch*2));
+  const str=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  str(0,'RIFF');v.setUint32(4,36+n*ch*2,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,n*ch*2,true);
+  const d=[...Array(ch)].map((_,i)=>b.getChannelData(i));let o=44;
+  for(let i=0;i<n;i++)for(let c=0;c<ch;c++){const x=Math.max(-1,Math.min(1,d[c][i]));v.setInt16(o,x<0?x*32768:x*32767,true);o+=2}
+  return new Blob([v.buffer],{type:'audio/wav'});
+}
+let loaded={id:null,url:null,buf:null};
+function show(it){
+  if((it?it.id:null)===loaded.id)return;
+  if(loaded.url)URL.revokeObjectURL(loaded.url);
+  loaded={id:it?it.id:null,url:it?URL.createObjectURL(it.video):null,buf:null};
+  $('#stage').hidden=!it;
+  if(it)V.src=loaded.url+'#t=0.001';else V.removeAttribute('src');
+  V.load();
+}
+async function getBuf(it){
+  show(it);const l=loaded;
+  return l.buf||(l.buf=await decode(it.audio));
+}
+const rewind=()=>{try{V.currentTime=0}catch(e){}};
+function playOnce(buf,at){
+  rewind();V.play().catch(()=>{});
+  src=ctx.createBufferSource();src.buffer=buf;src.connect(trigG);
+  src.onended=()=>{if(!playing)return;loopTimer=setTimeout(()=>{if(playing)playOnce(buf)},GAP*1000)};
+  src.start(at||0);
+}
+async function start(preview=false){
+  const it=cur();if(!it||playing||starting)return;
+  const me=starting=Date.now();
+  ac();show(it);V.play().catch(()=>{}); /* begge må startes direkte fra trykket */
+  let buf;
+  try{
+    buf=await getBuf(it);
+    if(ctx.state!=='running')await Promise.race([ctx.resume(),new Promise(r=>setTimeout(r,1500))]);
+    if(ctx.state!=='running')throw new Error('lyd');
+    await V.play();
+  }catch(e){if(starting===me){starting=0;V.pause();okSheet('Kunne ikke spille av','Prøv en gang til. Går det fortsatt ikke, legg til videoen på nytt.')}return}
+  if(starting!==me)return;
+  starting=0;
+  const l=lvl(it);
+  playing=true;sess={id:it.id,name:it.name,t0:Date.now(),level:l,vol:preview?100:VOLS[vi(l)],target:preview?3:TIMES[ti(l)],preview};
+  const T=sess.target,fi=Math.min(.01,T*.1),fo=Math.min(.03,T*.1),t=ctx.currentTime+.02,g=gain(sess.vol)*dbLin(it.norm);
+  trigG.gain.cancelScheduledValues(0);trigG.gain.setValueAtTime(0,t);trigG.gain.linearRampToValueAtTime(g,t+fi);
+  trigG.gain.setValueAtTime(g,t+T-fo);trigG.gain.linearRampToValueAtTime(0,t+T);
+  sess.t0=Date.now()+20;playOnce(buf,t);
+  endTimer=setTimeout(()=>stop(true,true),T*1000+60);
+  tick=setInterval(ui,100);
+  ui();
+}
+function stop(rate=true,done=false){
+  if(starting){starting=0;V.pause()}
+  if(!playing)return;
+  playing=false;clearTimeout(loopTimer);clearTimeout(endTimer);clearInterval(tick);
+  V.pause();if(done||sess.preview)rewind();
+  const f=done?.05:.12,t=ctx.currentTime;if(!done){trigG.gain.cancelScheduledValues(t);trigG.gain.setValueAtTime(trigG.gain.value,t);trigG.gain.linearRampToValueAtTime(0,t+f)}
+  const s=src;src=null;if(s){s.onended=null;setTimeout(()=>{try{s.stop()}catch(e){}},f*1000+60)}
+  const secs=done?sess.target:Math.max(0,Math.min(sess.target,(Date.now()-sess.t0)/1000));
+  ui();
+  if(rate&&!sess.preview&&(done||secs>=1))askRating(sess,secs,done);
+}
+
+/* ---------- visning ---------- */
+const items=()=>videos;
+const cur=()=>videos.find(x=>x.id===S.cur)||videos[0]||null;
+const lvl=it=>it?Math.max(1,Math.min(MAXL,S.lv[it.id]||1)):1;
+function setLv(l){const it=cur();if(!it||playing)return;S.lv[it.id]=Math.max(1,Math.min(MAXL,l));save();render()}
+function ui(){
+  const it=cur(),l=lvl(it),v=vi(l),t=ti(l);
+  $('#nowName').textContent=it?it.name:'Ingen video valgt';
+  let meta;
+  if(playing){const el=(Date.now()-sess.t0)/1000;meta=fmtS(sess.target-Math.max(0,el))+' igjen · volum '+sess.vol;$('#ring').setAttribute('stroke-dashoffset',(C*(1-Math.max(0,Math.min(1,el/sess.target)))).toFixed(1))}
+  else{meta=it?'Trykk på sirkelen for å starte økta':'Legg til en video for å komme i gang';$('#ring').setAttribute('stroke-dashoffset',C)}
+  $('#nowMeta').textContent=meta;
+  const o=$('#orb');o.classList.toggle('on',playing);o.setAttribute('aria-label',playing?'Stopp':'Start økt');
+  $('#icoP').setAttribute('d',playing?'M6.5 6.5h11v11h-11z':'M8 5.5v13l10.5-6.5z');
+  const p=$('#pill');p.classList.toggle('on',playing);
+  p.textContent=playing?(sess.preview?'Prøve':'Økt pågår'):'Klar';
+  $('#lvN').textContent=l;$('#pT').textContent=tL(TIMES[t]);$('#pV').textContent=VOLS[v];
+  $('#eq').textContent=`Nivå ${l} = ${tLong(TIMES[t])} på volum ${VOLS[v]}. `+(t<NT-1?`Neste nivå: lenger tid.`:v<VOLS.length-1?`Neste nivå: høyere volum, ${tLong(TIMES[0])}.`:'Dette er det høyeste nivået.');
+  const off=playing||!it;
+  $('#lDn').disabled=off||l<=1;$('#lUp').disabled=off||l>=MAXL;
+  document.querySelectorAll('[data-p]').forEach(b=>{const d=+b.dataset.d,i=b.dataset.p==='t'?t:v,max=b.dataset.p==='t'?NT-1:VOLS.length-1;b.disabled=off||i+d<0||i+d>max});
+}
+const dots='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+function render(){
+  const a=items(),c=cur();show(c);
+  if(!a.length){$('#list').innerHTML='<li class="empty">Ingen videoer ennå. Trykk «Legg til video».</li>';ui();return}
+  $('#list').innerHTML=a.map(it=>{
+    const L=logs.filter(l=>l.videoId===it.id),last=L[L.length-1];
+    const hist=L.slice(-10).map(l=>{const h=l.level/MAXL*100;return `<i style="height:${Math.max(8,h).toFixed(0)}%"></i>`}).join('');
+    const txt=last?`${L.length} ${L.length===1?'økt':'økter'}${last.rating!=null?' · sist ubehag '+last.rating+'/10':''}`:'Ikke trent ennå';
+    return `<li class="${c&&it.id===c.id?'on':''}"><button class="pick" data-id="${esc(it.id)}"><span class="nm">${esc(it.name)}</span><span class="mt">Nivå ${lvl(it)}</span><span class="last">${esc(txt)}</span><span class="hist" aria-hidden="true">${hist}</span></button><button class="more" data-id="${esc(it.id)}" aria-label="Valg for ${esc(it.name)}">${dots}</button></li>`;
+  }).join('');
+  ui();
+}
+let toastT=null;
+function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},4500)}
+
+/* ---------- ark (dialog) ---------- */
+let sheetFn=null;
+function sheet(title,html,fn){$('#shT').textContent=title;$('#shB').innerHTML=html;sheetFn=fn||null;$('#sheet').hidden=false;const f=$('#shB').querySelector('input,button');if(f)f.focus()}
+function closeSheet(){$('#sheet').hidden=true;sheetFn=null;$('#shB').innerHTML=''}
+const okSheet=(t,p)=>sheet(t,`<p>${p}</p><div class="acts"><button class="btn s" data-x>Lukk</button></div>`);
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.closest('[data-x]'))return closeSheet();if(sheetFn)sheetFn(e)});
+
+function askRating(s,secs,done){
+  const chips=Array.from({length:11},(_,i)=>`<button data-r="${i}">${i}</button>`).join('');
+  const how=done?`Du fullførte nivå ${s.level}: ${tLong(s.target)} på volum ${s.vol}.`:`Du stoppet etter ${fmtS(secs)} av ${tLong(s.target)} på nivå ${s.level}.`;
+  sheet('Hvor ubehagelig var det?',`<p class="mut">${esc(s.name)} · ${how}</p><div class="chips">${chips}</div><p class="sm mut">0–4: ${done?'ett nivå opp':'samme nivå igjen'} · 5–6: samme nivå · 7–10: ett nivå ned</p><div class="acts"><button class="btn s" data-skip>Lagre uten score</button></div>`,e=>{
+    const b=e.target.closest('[data-r],[data-skip]');if(!b)return;
+    const r=b.dataset.r!=null?+b.dataset.r:null;
+    const l={videoId:s.id,t:Date.now(),scale:3,level:s.level,vol:s.vol,target:s.target,secs:Math.round(secs),done,rating:r,trim:S.trim};
+    logs.push(l);if(!memOnly)tx('logs','readwrite',st=>st.add(l)).catch(()=>{});
+    const step=r==null?0:r>=7?-1:(r<=4&&done)?1:0;
+    const next=Math.max(1,Math.min(MAXL,s.level+step));S.lv[s.id]=next;save();
+    closeSheet();render();
+    const nv=VOLS[vi(next)],nt=TIMES[ti(next)];
+    toast((step>0?'Bra! ':step<0?'Vi tar et steg tilbake. ':'')+`Neste gang: nivå ${next}, ${tL(nt)} på volum ${nv}`+(step>0&&vi(next)>vi(s.level)?' (nytt volum)':''));
+  });
+}
+function moreSheet(id){
+  const it=videos.find(x=>x.id===id);if(!it)return;
+  sheet(it.name,`<div class="acts"><button class="btn s" data-a="ren">Gi nytt navn</button><button class="btn s" data-a="rst">Start på nivå 1</button><button class="btn s" data-a="del">Slett</button><button class="btn s" data-x>Avbryt</button></div>`,e=>{
+    const a=e.target.closest('[data-a]');if(!a)return;
+    if(a.dataset.a==='ren')renameSheet(it);else if(a.dataset.a==='rst'){S.lv[it.id]=1;save();closeSheet();render()}else delSheet(it);
+  });
+}
+function renameSheet(it){
+  sheet('Gi nytt navn',`<input class="inp" id="nmIn" maxlength="60" aria-label="Navn"><div class="acts"><button class="btn p" data-ok>Lagre</button><button class="btn s" data-x>Avbryt</button></div>`,e=>{
+    if(!e.target.closest('[data-ok]'))return;
+    const v=$('#nmIn').value.trim();if(v){it.name=v;put(it).catch(()=>{})}closeSheet();render();
+  });
+  $('#nmIn').value=it.name;$('#nmIn').select();
+}
+function delSheet(it){
+  sheet('Slette videoen?',`<p>«${esc(it.name)}» blir fjernet fra listen. Dette kan ikke angres.</p><div class="acts"><button class="btn p" data-ok>Slett</button><button class="btn s" data-x>Avbryt</button></div>`,e=>{
+    if(!e.target.closest('[data-ok]'))return;
+    stop(false);
+    videos=videos.filter(x=>x.id!==it.id);delete S.lv[it.id];if(!memOnly)tx('videos','readwrite',s=>s.delete(it.id)).catch(()=>{});
+    if(S.cur===it.id){const n=videos[0];S.cur=n?n.id:''}
+    save();closeSheet();render();storeInfo();
+  });
+}
+
+/* ---------- legge til videoer (alle formater) ---------- */
+const FF_BASE=window.FF_BASE||'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd/';
+let ffw=null,ffSeq=0;const ffJobs=new Map();
+function ffWorker(){
+  if(ffw)return ffw;
+  const code=`let core=null;const B=${JSON.stringify(FF_BASE)};
+self.onmessage=async e=>{const {id,bytes,ext,kind}=e.data;try{
+if(!core){importScripts(B+'ffmpeg-core.js');core=await self.createFFmpegCore({mainScriptUrlOrBlob:B+'ffmpeg-core.js#'+btoa(JSON.stringify({wasmURL:B+'ffmpeg-core.wasm',workerURL:B+'ffmpeg-core.worker.js'}))})}
+const inp='in'+id+ext,out='out'+id+(kind==='video'?'.mp4':'.mp3');core.FS.writeFile(inp,new Uint8Array(bytes));
+const a=kind==='video'?['-vf','scale=trunc(min(1280\\\\,iw)/2)*2:-2','-c:v','libx264','-preset','ultrafast','-pix_fmt','yuv420p','-c:a','aac','-ac','2','-b:a','160k','-movflags','+faststart']:['-vn','-ac','2','-ar','44100','-c:a','libmp3lame','-b:a','160k'];core.exec('-hide_banner','-i',inp,'-t','30',...a,out);const ret=core.ret;core.reset();
+let data=null;try{data=core.FS.readFile(out);core.FS.unlink(out)}catch(_){}try{core.FS.unlink(inp)}catch(_){}
+if(!data||!data.length)throw new Error('ffmpeg '+ret);self.postMessage({id,data},[data.buffer]);
+}catch(err){self.postMessage({id,err:String(err&&err.message||err)})}};`;
+  ffw=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));
+  ffw.onmessage=e=>{const j=ffJobs.get(e.data.id);if(!j)return;ffJobs.delete(e.data.id);if(e.data.err)j.rej(new Error(e.data.err));else j.res(e.data.data)};
+  ffw.onerror=()=>{for(const j of ffJobs.values())j.rej(new Error('Omformeren kunne ikke lastes'));ffJobs.clear();try{ffw.terminate()}catch(_){}ffw=null};
+  return ffw;
+}
+async function ffConvert(blob,fname,kind){
+  const bytes=await blob.arrayBuffer(),m=/\.[a-z0-9]{1,5}$/i.exec(fname||''),ext=m?m[0].toLowerCase():'';
+  const data=await new Promise((res,rej)=>{const id=++ffSeq;ffJobs.set(id,{res,rej});try{ffWorker().postMessage({id,bytes,ext,kind},[bytes])}catch(e){ffJobs.delete(id);rej(e)}});
+  return new Blob([data],{type:kind==='video'?'video/mp4':'audio/mpeg'});
+}
+/* Kan nettleseren vise bildet? Gir varigheten tilbake. */
+function probe(blob){
+  return new Promise((res,rej)=>{
+    const v=document.createElement('video'),url=URL.createObjectURL(blob);
+    const end=(ok,x)=>{clearTimeout(t);v.onloadedmetadata=v.onerror=null;v.removeAttribute('src');v.load();URL.revokeObjectURL(url);ok?res(x):rej(new Error('video'))};
+    const t=setTimeout(()=>end(false),15000);
+    v.muted=true;v.playsInline=true;v.preload='metadata';
+    v.onloadedmetadata=()=>end(v.videoWidth>0,v.duration);v.onerror=()=>end(false);
+    v.src=url;
+  });
+}
+async function prepare(file,onConvert){
+  let video=file,vdur=null,buf=null;
+  try{vdur=await probe(file)}catch(e){}
+  try{buf=await decode(file)}catch(e){}
+  if(vdur===null){onConvert();video=await ffConvert(file,file.name,'video');vdur=await probe(video);buf=await decode(video)}
+  else if(!buf){onConvert();buf=await decode(await ffConvert(file,file.name,'audio'))}
+  if(!(buf.duration>0.05))throw new Error('Ingen lyd');
+  return{video,buf:clip(buf,vdur),dur:isFinite(vdur)?vdur:buf.duration};
+}
+async function store(p,name){
+  const rec={id:'v'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,video:p.video,audio:wav(p.buf),dur:p.dur,created:Date.now()};
+  try{rec.norm=normDb(await loudness(p.buf))}catch(e){rec.norm=0}
+  let saved=true;try{await put(rec)}catch(e){saved=false}
+  videos.unshift(rec);S.lv[rec.id]=1;if(!playing)S.cur=rec.id;
+  save();render();persist();
+  return saved;
+}
+let busyOn=false;
+function busy(name){busyOn=true;sheet('Gjør om videoformatet',`<p>«${esc(name)}» er i et format nettleseren ikke spiller selv, så den gjøres om.</p><p class="sm mut">Første gang lastes en omformer på rundt 30 MB. Det kan ta noen minutter, så la appen stå åpen.</p>`)}
+function doneSheet(n,fails,unsaved){
+  if(busyOn&&!$('#sheet').hidden)closeSheet();busyOn=false;
+  if(unsaved)return okSheet('Ikke nok lagringsplass',`${unsaved===1?'Videoen':'Noen videoer'} kunne ikke lagres og forsvinner når du lukker appen. Prøv en kortere video, eller slett noen du ikke bruker.`);
+  if(!fails.length){if(n)toast(n===1?'Videoen er lagt til':n+' videoer er lagt til');return}
+  okSheet(fails.length===1?'Videoen kunne ikke leses':'Noen videoer kunne ikke leses',`${n?n+(n===1?' video':' videoer')+' ble lagt til. ':''}Klarte ikke: ${fails.map(f=>'«'+esc(f)+'»').join(', ')}. Filen har kanskje ingen lyd, er skadet, er for stor eller er ikke en video.`);
+}
+const cleanName=f=>(f||'Video').replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60)||'Video';
+async function addFiles(files){
+  ac();let n=0,unsaved=0;const fails=[];
+  for(const f of files){const name=cleanName(f.name);
+    try{if(!await store(await prepare(f,()=>busy(name)),name))unsaved++;n++}catch(e){console.warn(e);fails.push(name)}}
+  doneSheet(n,fails,unsaved);
+}
+$('#file').addEventListener('change',e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)addFiles(fs)});
+document.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
+document.addEventListener('drop',e=>{const fs=e.dataTransfer?[...e.dataTransfer.files]:[];if(!fs.length)return;e.preventDefault();addFiles(fs)});
+
+/* ---------- lokal lagring, sikkerhetskopi ----------
+   Filformat: "VTB1", 4 byte lengde, JSON-hode, deretter video og lyd for hver video. */
+async function storeInfo(){
+  const n=videos.length,mb=videos.reduce((a,s)=>a+s.video.size+s.audio.size,0)/1048576;
+  let t=`${n} ${n===1?'video':'videoer'} lagret her (${mb.toFixed(1).replace('.',',')} MB).`;
+  try{if(navigator.storage&&navigator.storage.persisted){t+=(await navigator.storage.persisted())?' Nettleseren har lovet å ikke slette dem.':' Nettleseren kan rydde bort data hvis telefonen går tom for plass, så ta gjerne en sikkerhetskopi.'}}catch(e){}
+  if(memOnly)t='Lagring er ikke tilgjengelig her.';
+  $('#stInfo').textContent=t;
+}
+async function persist(){
+  try{if(navigator.storage&&navigator.storage.persist&&!(await navigator.storage.persisted()))await navigator.storage.persist()}catch(e){}
+  storeInfo();
+}
+function exportAll(){
+  if(!videos.length&&!logs.length)return okSheet('Ingenting å kopiere','Du har ingen videoer eller logg ennå.');
+  const head=new TextEncoder().encode(JSON.stringify({app:'videotrening',v:1,saved:new Date().toISOString(),levels:S.lv,logs:logs.map(({id,...l})=>l),
+    videos:videos.map(s=>({id:s.id,name:s.name,dur:s.dur,norm:s.norm,created:s.created,type:s.video.type,video:s.video.size,audio:s.audio.size}))}));
+  const len=new DataView(new ArrayBuffer(4));len.setUint32(0,head.length,true);
+  const d=new Date(),day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['VTB1',len.buffer,head,...videos.flatMap(s=>[s.video,s.audio])],{type:'application/octet-stream'}));a.download='videotrening-'+day+'.videotrening';
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000);
+}
+async function importAll(file){
+  let data,off;
+  try{
+    if(await file.slice(0,4).text()!=='VTB1')throw 0;
+    const n=new DataView(await file.slice(4,8).arrayBuffer()).getUint32(0,true);
+    data=JSON.parse(await file.slice(8,8+n).text());off=8+n;
+    if(data.app!=='videotrening'||off+data.videos.reduce((a,s)=>a+s.video+s.audio,0)!==file.size)throw 0;
+  }catch(e){return okSheet('Kunne ikke lese filen','Dette ser ikke ut som en hel sikkerhetskopi fra Videotrening.')}
+  let added=0,failed=0;
+  const part=async(size,type)=>{const b=new Blob([await file.slice(off,off+size).arrayBuffer()],{type});off+=size;return b};
+  for(const s of data.videos){
+    if(videos.some(x=>x.id===String(s.id))){off+=s.video+s.audio;continue}
+    const rec={id:String(s.id),name:String(s.name||'Video'),video:await part(s.video,String(s.type||'')),audio:await part(s.audio,'audio/wav'),dur:+s.dur||0,norm:+s.norm||0,created:+s.created||Date.now()};
+    try{await put(rec)}catch(e){failed++}
+    videos.push(rec);added++;
+  }
+  for(const k of Object.keys(data.levels||{})){const n=Math.round(+data.levels[k]);if(!(k in S.lv)&&n>=1&&n<=MAXL)S.lv[k]=n}
+  save();
+  const have=new Set(logs.map(l=>l.videoId+'|'+l.t));
+  for(const l of data.logs||[]){
+    if(!l||have.has(l.videoId+'|'+l.t))continue;
+    const n={videoId:String(l.videoId),t:+l.t||0,scale:3,level:+l.level||1,vol:+l.vol||0,target:+l.target||0,secs:+l.secs||0,done:!!l.done,rating:l.rating==null?null:+l.rating,trim:+l.trim||0};
+    logs.push(n);if(!memOnly)await tx('logs','readwrite',st=>st.add(n)).catch(()=>{});
+  }
+  logs.sort((a,b)=>a.t-b.t);videos.sort((x,y)=>y.created-x.created);
+  render();persist();
+  okSheet('Gjenopprettet',`${added} ${added===1?'video':'videoer'} lagt til. Videoer du allerede hadde, ble ikke kopiert på nytt.${failed?' Det var ikke plass til å lagre alle.':''}`);
+}
+$('#exp').addEventListener('click',exportAll);
+$('#imp').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importAll(f)});
+
+/* ---------- kontroller ---------- */
+$('#orb').addEventListener('click',()=>{if(playing||starting)stop();else devCheck(()=>start())});
+$('#calBtn').addEventListener('click',()=>{if(playing)stop(false);calSheet()});
+$('#lDn').addEventListener('click',()=>setLv(lvl(cur())-1));
+$('#lUp').addEventListener('click',()=>setLv(lvl(cur())+1));
+V.addEventListener('click',()=>{if(playing)stop()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{
+  const l=lvl(cur()),d=+b.dataset.d;
+  setLv(b.dataset.p==='t'?lvOf(vi(l),ti(l)+d):lvOf(vi(l)+d,ti(l)));
+}));
+document.querySelector('main').addEventListener('click',e=>{
+  const pk=e.target.closest('.pick');
+  if(pk){const id=pk.dataset.id;if(playing)stop(false);S.cur=id;save();render();window.scrollTo({top:0,behavior:'smooth'});return}
+  const mo=e.target.closest('.more');if(mo)moreSheet(mo.dataset.id);
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if(!$('#sheet').hidden)closeSheet();else stop();return}
+  if(e.key===' '&&!e.target.closest('input,button,label')&&$('#sheet').hidden){e.preventDefault();if(playing||starting)stop();else devCheck(()=>start())}
+});
+
+
+/* ---------- oppstart ---------- */
+if(/iP(hone|ad|od)/.test(navigator.userAgent)&&!navigator.audioSession)$('#oldIos').hidden=false;
+render();
+(async()=>{
+  try{const [a,b]=await Promise.all([tx('videos','readonly',s=>s.getAll()),tx('logs','readonly',s=>s.getAll())]);videos=(a||[]).sort((x,y)=>y.created-x.created);logs=b||[]}
+  catch(e){memOnly=true;$('#store').hidden=false}
+  render();persist();
+})();
+}
+</script>
+</body>
+</html>
